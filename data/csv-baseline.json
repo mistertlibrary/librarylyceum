@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-20",
+  "generated": "2026-11-23",
   "files": {
     "databases.csv": {
       "rows": 83,
@@ -91,8 +91,8 @@
       ]
     },
     "guides.csv": {
-      "rows": 27,
-      "sha256": "e5902ec815cd36741e3102d88cbbfe8a3b432b8d3191f35b678b5ddb460c4eff",
+      "rows": 28,
+      "sha256": "aa2e23a2644648c0e0402448f05161bba8d0aa29402e23d916cecce870c3f407",
       "names": [
         "Babel: The Thompson Catalogue of Engines",
         "Citation Station: APA Format",
@@ -103,6 +103,7 @@
         "Fossil Poetry",
         "Image Clearinghouse",
         "Independent Reading Assessments: Playlist, Menu, Exhibit",
+        "Investigating Invertebrates",
         "Jersey Rain",
         "Museum Studies Crash Course: The Lower East Side Tenement Museum",
         "News vs. Information vs. Research",
