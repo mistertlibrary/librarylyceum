@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-23",
+  "generated": "2026-11-24",
   "files": {
     "databases.csv": {
       "rows": 83,
@@ -91,8 +91,8 @@
       ]
     },
     "guides.csv": {
-      "rows": 28,
-      "sha256": "aa2e23a2644648c0e0402448f05161bba8d0aa29402e23d916cecce870c3f407",
+      "rows": 29,
+      "sha256": "de4eb7e1fab36b2d2c21c14d4ba10a4431bdb5318486a2106d3a07583d57b3fc",
       "names": [
         "Babel: The Thompson Catalogue of Engines",
         "Citation Station: APA Format",
@@ -111,6 +111,7 @@
         "Penna, spada e lingua",
         "Primary Source Palooza!",
         "Radium Girls",
+        "Ready for Regionals?",
         "Research Basics: Getting Started",
         "Research Basics: Reading Further",
         "Research Basics: Searches & Sources",
