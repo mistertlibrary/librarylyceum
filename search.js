@@ -18,7 +18,7 @@
   var MIN_QUERY = 2;
 
   var allRecords = [];
-  var fuse       = null;
+  var matcher    = null;
   var topicFuse  = null;
   var SUGGEST_MAX = 6;
   var searchQuery = "";
@@ -122,6 +122,7 @@
       if (r.course) bits.push(r.course);
     } else if (r.type === "database") {
       if (r.primary) bits.push(r.primary);
+      if (r.vendor) bits.push(r.vendor);
     } else if (r.type === "tool") {
       if (r.band) bits.push(r.band);
       if (r.vendor) bits.push(r.vendor.split("\u00b7")[0].trim());
@@ -155,20 +156,14 @@
     if (!r.sections || !r.sections.length) return [];
     if (searchQuery.length < MIN_QUERY) return [];
 
-    var q = searchQuery.toLowerCase();
-
-    var STOP = ["and", "the", "for", "with", "of", "in", "on", "to", "a", "an", "or", "at", "by"];
-    var terms = q.split(/\s+/).filter(function (w) {
-      return w.length > 1 && STOP.indexOf(w) === -1;
-    });
-    if (!terms.length) return [];
+    if (!matcher) return [];
 
     var hits = r.sections.filter(function (s) {
-      var hay = (s.title + " " + (s.keywords || []).join(" ")).toLowerCase();
-      return terms.some(function (term) { return hay.indexOf(term) !== -1; });
+      return matcher.matchesAny(searchQuery, s.title + " ; " + (s.keywords || []).join(" ; "));
     });
 
-    if (!hits.length && r.title.toLowerCase().indexOf(q) !== -1) return r.sections;
+    var q = matcher.canonQuery(searchQuery);
+    if (q && (" " + matcher.canonText(r.title) + " ").indexOf(" " + q) !== -1) return r.sections;
     return hits;
   }
 
@@ -206,64 +201,10 @@
     "</li>";
   }
 
-  var QUERY_STOP = ["and", "the", "for", "with", "of", "in", "on", "to", "a",
-                    "an", "or", "at", "by", "is", "it", "my", "i", "about",
-                    "what", "should", "how"];
-
-  function queryWords(q) {
-    return q.toLowerCase().split(/\s+/).filter(function (w) {
-      return w.length > 1 && QUERY_STOP.indexOf(w) === -1;
-    });
-  }
-
-  function everyWordHits(words, phraseSeen) {
-    var counts = [], scores = [], out = [];
-    var i, j, hits, at;
-
-    for (i = 0; i < allRecords.length; i++) { counts[i] = 0; scores[i] = 0; }
-
-    for (j = 0; j < words.length; j++) {
-      hits = fuse.search(words[j]);
-      for (i = 0; i < hits.length; i++) {
-        at = hits[i].refIndex;
-        if (at === undefined) at = allRecords.indexOf(hits[i].item);
-        if (at < 0) continue;
-        counts[at]++;
-        scores[at] += (typeof hits[i].score === "number" ? hits[i].score : 0);
-      }
-    }
-
-    for (i = 0; i < allRecords.length; i++) {
-      if (counts[i] === words.length && !phraseSeen[i]) {
-        out.push({ at: i, score: scores[i] });
-      }
-    }
-    out.sort(function (a, b) { return a.score - b.score; });
-
-    return out.map(function (x) { return allRecords[x.at]; });
-  }
-
-  function searchRecords(q) {
-    var phrase = fuse.search(q);
-    var seen = {}, results = [], i, at;
-
-    for (i = 0; i < phrase.length; i++) {
-      at = phrase[i].refIndex;
-      if (at === undefined) at = allRecords.indexOf(phrase[i].item);
-      if (at >= 0) seen[at] = true;
-      results.push(phrase[i].item);
-    }
-
-    var words = queryWords(q);
-    if (words.length < 2) return results;
-
-    return results.concat(everyWordHits(words, seen));
-  }
-
   function matching() {
     var results;
-    if (searchQuery.length >= MIN_QUERY && fuse) {
-      results = searchRecords(searchQuery);
+    if (searchQuery.length >= MIN_QUERY && matcher) {
+      results = matcher.search(searchQuery);
     } else if (searchQuery.length >= MIN_QUERY) {
       results = [];
     } else {
@@ -277,7 +218,7 @@
 
   function suggestionsFor(q) {
     if (!topicFuse || (activeType !== "all" && activeType !== "database")) return null;
-    var hit = topicFuse.search(q)[0];
+    var hit = topicFuse.search(matcher ? matcher.canonQuery(q) : q)[0];
     if (!hit) return null;
     var want = hit.item.s || [];
     var dbs = (hit.item.d || []).map(function (title) {
@@ -379,26 +320,26 @@
       })
       .then(function (data) {
         allRecords = data.records || [];
-        if ((data.topics || []).length) {
-          topicFuse = new Fuse(data.topics, { keys: ["t"], threshold: 0.12, ignoreLocation: true });
-        }
 
-        fuse = new Fuse(allRecords, {
-          keys: [
-            { name: "title",    weight: 3 },
-            { name: "course",   weight: 2 },
-            { name: "series",   weight: 1.5 },
-            { name: "text",        weight: 1 },
-            { name: "sectionText", weight: 1.5 },
-            { name: "keywords",    weight: 1.5 },
-            { name: "subjects",    weight: 1 },
-            { name: "vendor",      weight: 1 },
-            { name: "tags",        weight: 1 }
-          ],
-          threshold: 0.20,
-          ignoreLocation: true,
-          includeScore: true
-        });
+        matcher = window.LyceumMatch.create(allRecords, [
+          { name: "title",       weight: 3 },
+          { name: "course",      weight: 2 },
+          { name: "series",      weight: 1.5 },
+          { name: "text",        weight: 1 },
+          { name: "sectionText", weight: 1.5 },
+          { name: "keywords",    weight: 1.5 },
+          { name: "subjects",    weight: 1 },
+          { name: "vendor",      weight: 1 },
+          { name: "aliases",     weight: 1 },
+          { name: "tags",        weight: 1 }
+        ], data.rings || []);
+
+        if ((data.topics || []).length) {
+          var topics = data.topics.map(function (t) {
+            return { t: matcher.canonText(t.t), s: t.s, d: t.d };
+          });
+          topicFuse = new Fuse(topics, { keys: ["t"], threshold: 0.12, ignoreLocation: true });
+        }
 
         buildTypeBar();
         syncControls();

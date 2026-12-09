@@ -474,6 +474,20 @@ nav a:hover, nav a.active { color: var(--gold); border-bottom-color: var(--gold)
 
 .filter-select-wrap { display: none; width: 100%; max-width: 580px; }
 
+.vendor-select-wrap { width: 100%; max-width: 320px; margin: 0 auto; }
+
+.vendor-select-wrap[hidden] { display: none; }
+
+.db-card-vendor {
+  font-family: var(--sans);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold-ink);
+  margin: 0 0 0.3rem;
+}
+
 .filter-select-label {
   display: block;
   font-family: var(--sans);
@@ -791,4 +805,5 @@ select:focus-visible,
   .a11y-panel { right: 1rem; bottom: 5rem; width: calc(100vw - 2rem); max-width: 280px; }
   .filter-bar { display: none; }
   .filter-select-wrap { display: block; }
+  .vendor-select-wrap { max-width: 580px; }
 }

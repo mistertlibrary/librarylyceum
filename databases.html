@@ -50,6 +50,7 @@
   <script src="vendor/vendor-fuse.js" defer></script>
   <script src="subjects.js" defer></script>
   <script src="lyceum.js" defer></script>
+  <script src="lyceum-match.js" defer></script>
   <script src="databases.js" defer></script>
 
   <style>
@@ -219,6 +220,11 @@
       <div class="filter-select-wrap">
         <label class="filter-select-label" for="filter-select">Filter by subject</label>
         <select class="filter-select" id="filter-select"></select>
+      </div>
+
+      <div class="vendor-select-wrap" id="vendor-wrap" hidden>
+        <label class="filter-select-label" for="vendor-select">Filter by vendor</label>
+        <select class="filter-select" id="vendor-select"></select>
       </div>
 
       <div class="subject-desc-panel" id="subject-desc-panel" role="note" aria-live="polite"></div>

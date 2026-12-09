@@ -16,8 +16,10 @@
   var SUBJECT_DESCS = window.SUBJECT_DESCS;
 
   var allDatabases  = [];
-  var dbFuse        = null;
+  var matcher       = null;
   var activeSubject = "All";
+  var activeVendor  = "All";
+  var VENDORS       = [];
   var searchQuery   = "";
   var activeView    = DEFAULT_VIEW;
 
@@ -27,6 +29,8 @@
     var p = new URLSearchParams(window.location.search);
     var f = p.get("filter");
     activeSubject = (f && SUBJECTS.indexOf(f) !== -1) ? f : "All";
+    var vn = p.get("vendor");
+    activeVendor  = (vn && VENDORS.indexOf(vn) !== -1) ? vn : "All";
     searchQuery   = p.get("q") || "";
     var v = p.get("view");
     activeView    = (v === "grouped" || v === "az") ? v : DEFAULT_VIEW;
@@ -35,6 +39,7 @@
   function writeStateToUrl(push) {
     var p = new URLSearchParams();
     if (activeSubject !== "All") p.set("filter", activeSubject);
+    if (activeVendor !== "All") p.set("vendor", activeVendor);
     if (searchQuery) p.set("q", searchQuery);
     if (activeView !== DEFAULT_VIEW) p.set("view", activeView);
     var qs = p.toString();
@@ -75,6 +80,23 @@
     present.forEach(function (s) { addButton(s, s); });
 
     sel.addEventListener("change", function () { setFilter(this.value); });
+
+    var vsel = document.getElementById("vendor-select");
+    vsel.innerHTML = "";
+    if (VENDORS.length) {
+      var all = document.createElement("option");
+      all.value = "All";
+      all.textContent = "All";
+      vsel.appendChild(all);
+      VENDORS.forEach(function (v) {
+        var opt = document.createElement("option");
+        opt.value = v;
+        opt.textContent = v;
+        vsel.appendChild(opt);
+      });
+      vsel.addEventListener("change", function () { setVendor(this.value); });
+      document.getElementById("vendor-wrap").hidden = false;
+    }
   }
 
   function syncFilterControls() {
@@ -87,6 +109,9 @@
 
     var sel = document.getElementById("filter-select");
     if (sel) sel.value = activeSubject;
+
+    var vsel = document.getElementById("vendor-select");
+    if (vsel && VENDORS.length) vsel.value = activeVendor;
 
     var panel = document.getElementById("subject-desc-panel");
     if (activeSubject !== "All" && SUBJECT_DESCS[activeSubject]) {
@@ -102,7 +127,7 @@
 
   function effectiveView() {
     if (searchQuery.length >= 2) return "az";
-    if (activeSubject !== "All") return "az";
+    if (activeSubject !== "All" || activeVendor !== "All") return "az";
     return activeView;
   }
 
@@ -110,7 +135,7 @@
     var view = effectiveView();
     var az = document.getElementById("view-az");
     var gr = document.getElementById("view-grouped");
-    var groupingAvailable = (activeSubject === "All" && searchQuery.length < 2);
+    var groupingAvailable = (activeSubject === "All" && activeVendor === "All" && searchQuery.length < 2);
 
     az.classList.toggle("active", view === "az");
     gr.classList.toggle("active", view === "grouped");
@@ -119,13 +144,21 @@
     gr.disabled = !groupingAvailable;
     gr.title = groupingAvailable ? "" : "Available when browsing all subjects without a search";
 
-    var filtering = (activeSubject !== "All" || searchQuery.length > 0);
+    var filtering = (activeSubject !== "All" || activeVendor !== "All" || searchQuery.length > 0);
     document.getElementById("state-wrap").style.display = filtering ? "flex" : "none";
     document.getElementById("state-sep").style.display  = filtering ? "block" : "none";
   }
 
   function setFilter(subject) {
     activeSubject = subject;
+    writeStateToUrl(true);
+    syncFilterControls();
+    syncToolbar();
+    render();
+  }
+
+  function setVendor(vendor) {
+    activeVendor = vendor;
     writeStateToUrl(true);
     syncFilterControls();
     syncToolbar();
@@ -141,6 +174,7 @@
 
   function clearAll() {
     activeSubject = "All";
+    activeVendor = "All";
     searchQuery = "";
     document.getElementById("search-input").value = "";
     writeStateToUrl(true);
@@ -176,6 +210,7 @@
     }).join("");
 
     return '<article class="db-card">' +
+      (db.vendor ? '<p class="db-card-vendor">' + esc(db.vendor) + "</p>" : "") +
       '<div class="db-card-header">' +
         '<a class="db-card-name" href="' + esc(db.url) + '" target="_blank" rel="noopener noreferrer">' +
           esc(db.name) + NEWTAB +
@@ -189,8 +224,11 @@
 
   function matchingResults() {
     var results = allDatabases;
-    if (searchQuery.length >= 2 && dbFuse) {
-      results = dbFuse.search(searchQuery).map(function (r) { return r.item; });
+    if (searchQuery.length >= 2 && matcher) {
+      results = matcher.search(searchQuery);
+    }
+    if (activeVendor !== "All") {
+      results = results.filter(function (d) { return d.vendor === activeVendor; });
     }
     if (activeSubject !== "All") {
       results = results.filter(function (d) { return d.subjects.indexOf(activeSubject) !== -1; });
@@ -221,7 +259,7 @@
     var total = allDatabases.length;
     var shown = results.length;
 
-    meta.innerHTML = (searchQuery || activeSubject !== "All")
+    meta.innerHTML = (searchQuery || activeSubject !== "All" || activeVendor !== "All")
       ? "Showing <strong>" + shown + "</strong> of " + total + " databases"
       : total + " databases in the collection";
 
@@ -308,50 +346,78 @@
       render();
     });
 
-    Papa.parse("data/databases.csv", {
-      download: true,
-      header: true,
-      skipEmptyLines: true,
-      complete: function (results) {
-        var seen = {};
-        allDatabases = results.data.map(function (row) {
-          return {
-            name:     (row.Name        || "").trim(),
-            url:      (row.URL         || "").trim(),
-            desc:     (row.Description || "").trim(),
-            subjects: pipeList(row.Subjects),
-            primary:  (row.Primary     || "").trim()
-          };
-        }).filter(function (d) {
-          if (!d.name || !d.url) return false;
-          var key = d.name.toLowerCase();
-          if (seen[key]) return false;
-          seen[key] = true;
-          return true;
-        });
+    var extra = {}, rings = [];
 
-        allDatabases.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    function start() {
+      Papa.parse("data/databases.csv", {
+        download: true,
+        header: true,
+        skipEmptyLines: true,
+        complete: function (results) {
+          var seen = {};
+          allDatabases = results.data.map(function (row) {
+            var name = (row.Name || "").trim();
+            var x = extra[name.toLowerCase()] || {};
+            return {
+              name:     name,
+              url:      (row.URL         || "").trim(),
+              desc:     (row.Description || "").trim(),
+              subjects: pipeList(row.Subjects),
+              primary:  (row.Primary     || "").trim(),
+              keywords: x.keywords || [],
+              vendor:   x.vendor || "",
+              aliases:  x.aliases || []
+            };
+          }).filter(function (d) {
+            if (!d.name || !d.url) return false;
+            var key = d.name.toLowerCase();
+            if (seen[key]) return false;
+            seen[key] = true;
+            return true;
+          });
 
-        dbFuse = new Fuse(allDatabases, {
-          keys: [
+          allDatabases.sort(function (a, b) { return a.name.localeCompare(b.name); });
+
+          VENDORS = allDatabases.map(function (d) { return d.vendor; })
+            .filter(function (v, i, a) { return v && a.indexOf(v) === i; })
+            .sort(function (a, b) { return a.localeCompare(b); });
+
+          matcher = window.LyceumMatch.create(allDatabases, [
             { name: "name",     weight: 3 },
             { name: "desc",     weight: 1 },
-            { name: "subjects", weight: 1 }
-          ],
-          threshold: 0.20,
-          ignoreLocation: true
-        });
+            { name: "keywords", weight: 1.5 },
+            { name: "subjects", weight: 1 },
+            { name: "vendor",   weight: 1 },
+            { name: "aliases",  weight: 1 }
+          ], rings);
 
-        buildFilterControls();
-        syncFilterControls();
-        syncToolbar();
-        render();
-      },
-      error: function () {
-        document.getElementById("db-grid").innerHTML =
-          '<div class="empty-state"><p>Could not load data/databases.csv.</p></div>';
-      }
-    });
+          readStateFromUrl();
+          document.getElementById("search-input").value = searchQuery;
+          buildFilterControls();
+          syncFilterControls();
+          syncToolbar();
+          render();
+        },
+        error: function () {
+          document.getElementById("db-grid").innerHTML =
+            '<div class="empty-state"><p>Could not load data/databases.csv.</p></div>';
+        }
+      });
+    }
+
+    fetch("data/search-index.json")
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        rings = data.rings || [];
+        (data.records || []).forEach(function (r) {
+          if (r.type === "database") extra[r.title.toLowerCase()] = r;
+        });
+      })
+      .catch(function () {})
+      .then(start);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
