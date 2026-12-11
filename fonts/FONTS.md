@@ -69,20 +69,20 @@ the roman's proportions, and the OFL italic does.
 `opendyslexic-700-italic.woff` are still in this directory and still in the
 repository. Nothing references them. They want `git rm`.
 
-## Five files that cannot say what they are
+## Five files that could not say what they are
 
 `cormorant-garamond-300-700.woff2`, `cormorant-garamond-300-700-italic.woff2`,
 `eb-garamond-400-800.woff2`, `eb-garamond-400-800-italic.woff2` and
-`libre-franklin-100-900.woff2` have **no `name` table at all** — no family, no
-copyright, no license field. Whatever subsetting pipeline produced them stripped
-it. Their copyright lines in the table above therefore come from the families'
-upstream `OFL.txt` in `github.com/google/fonts`, not from the files.
+`libre-franklin-100-900.woff2` arrived with their `name` tables stripped: no
+family, no copyright, no license field. Their copyright lines in the table above
+come from the families' upstream `OFL.txt` in `github.com/google/fonts`.
 
-This is not a licensing failure — the OFL travels with the work regardless, and
-condition 2 is satisfied by this folder's text files. It is a provenance failure:
-the binaries cannot be identified from themselves, and one of them, EB Garamond,
-is the body face of the Babel catalogue. Re-fetching those five from upstream
-with their metadata intact would close it.
+On 11 December 2026 those fields were written back into the five binaries:
+copyright (name ID 0), family (1), full name (4), PostScript name (6), license
+description (13) and license URL (14), using the upstream copyright lines above.
+Nothing else changed. Every glyph, metric and layout table is identical to the
+file it replaced; only `head` differs, because its checksum and modified date are
+recalculated on save. The files now identify themselves.
 
 ## One more artifact worth noting
 

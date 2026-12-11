@@ -28,6 +28,6 @@ A footnote reference goes here.[^note]
 An image with a caption:
 
 <figure>
-  <img src="../../../img/example.jpg" alt="Describe the image for a screen reader.">
+  <img src="example.webp" alt="Describe the image for a screen reader.">
   <figcaption>Caption text, which may contain a link.</figcaption>
 </figure>

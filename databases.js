@@ -20,6 +20,9 @@
   var activeSubject = "All";
   var activeVendor  = "All";
   var VENDORS       = [];
+  var activeLevel   = "All";
+  var LEVELS        = [];
+  var LEVEL_ORDER   = ["Elementary", "Middle school", "Middle and high school", "High school", "College", "Multiple levels", "General adult", "For teachers"];
   var searchQuery   = "";
   var activeView    = DEFAULT_VIEW;
 
@@ -31,6 +34,8 @@
     activeSubject = (f && SUBJECTS.indexOf(f) !== -1) ? f : "All";
     var vn = p.get("vendor");
     activeVendor  = (vn && VENDORS.indexOf(vn) !== -1) ? vn : "All";
+    var lv = p.get("level");
+    activeLevel   = (lv && LEVELS.indexOf(lv) !== -1) ? lv : "All";
     searchQuery   = p.get("q") || "";
     var v = p.get("view");
     activeView    = (v === "grouped" || v === "az") ? v : DEFAULT_VIEW;
@@ -40,6 +45,7 @@
     var p = new URLSearchParams();
     if (activeSubject !== "All") p.set("filter", activeSubject);
     if (activeVendor !== "All") p.set("vendor", activeVendor);
+    if (activeLevel !== "All") p.set("level", activeLevel);
     if (searchQuery) p.set("q", searchQuery);
     if (activeView !== DEFAULT_VIEW) p.set("view", activeView);
     var qs = p.toString();
@@ -97,6 +103,19 @@
       vsel.addEventListener("change", function () { setVendor(this.value); });
       document.getElementById("vendor-wrap").hidden = false;
     }
+
+    var lsel = document.getElementById("level-select");
+    lsel.innerHTML = "";
+    if (LEVELS.length) {
+      ["All"].concat(LEVELS).forEach(function (v) {
+        var opt = document.createElement("option");
+        opt.value = v;
+        opt.textContent = v;
+        lsel.appendChild(opt);
+      });
+      lsel.addEventListener("change", function () { setLevel(this.value); });
+      document.getElementById("level-wrap").hidden = false;
+    }
   }
 
   function syncFilterControls() {
@@ -113,6 +132,9 @@
     var vsel = document.getElementById("vendor-select");
     if (vsel && VENDORS.length) vsel.value = activeVendor;
 
+    var lsel = document.getElementById("level-select");
+    if (lsel && LEVELS.length) lsel.value = activeLevel;
+
     var panel = document.getElementById("subject-desc-panel");
     if (activeSubject !== "All" && SUBJECT_DESCS[activeSubject]) {
       panel.textContent = SUBJECT_DESCS[activeSubject];
@@ -127,7 +149,7 @@
 
   function effectiveView() {
     if (searchQuery.length >= 2) return "az";
-    if (activeSubject !== "All" || activeVendor !== "All") return "az";
+    if (activeSubject !== "All" || activeVendor !== "All" || activeLevel !== "All") return "az";
     return activeView;
   }
 
@@ -135,7 +157,7 @@
     var view = effectiveView();
     var az = document.getElementById("view-az");
     var gr = document.getElementById("view-grouped");
-    var groupingAvailable = (activeSubject === "All" && activeVendor === "All" && searchQuery.length < 2);
+    var groupingAvailable = (activeSubject === "All" && activeVendor === "All" && activeLevel === "All" && searchQuery.length < 2);
 
     az.classList.toggle("active", view === "az");
     gr.classList.toggle("active", view === "grouped");
@@ -144,7 +166,7 @@
     gr.disabled = !groupingAvailable;
     gr.title = groupingAvailable ? "" : "Available when browsing all subjects without a search";
 
-    var filtering = (activeSubject !== "All" || activeVendor !== "All" || searchQuery.length > 0);
+    var filtering = (activeSubject !== "All" || activeVendor !== "All" || activeLevel !== "All" || searchQuery.length > 0);
     document.getElementById("state-wrap").style.display = filtering ? "flex" : "none";
     document.getElementById("state-sep").style.display  = filtering ? "block" : "none";
   }
@@ -165,6 +187,14 @@
     render();
   }
 
+  function setLevel(level) {
+    activeLevel = level;
+    writeStateToUrl(true);
+    syncFilterControls();
+    syncToolbar();
+    render();
+  }
+
   function setView(view) {
     activeView = view;
     writeStateToUrl(true);
@@ -175,6 +205,7 @@
   function clearAll() {
     activeSubject = "All";
     activeVendor = "All";
+    activeLevel = "All";
     searchQuery = "";
     document.getElementById("search-input").value = "";
     writeStateToUrl(true);
@@ -218,8 +249,16 @@
         ARROW +
       "</div>" +
       '<div class="db-card-desc">' + paras(db.desc) + "</div>" +
+      (db.level ? '<p class="db-card-level">Reading level: ' + esc(db.level) + "</p>" : "") +
       (tags ? '<div class="db-card-tags">' + tags + "</div>" : "") +
       "</article>";
+  }
+
+  function levelFits(level, wanted) {
+    if (level === wanted) return true;
+    if (wanted === "General adult" || wanted === "For teachers" || wanted === "Multiple levels") return false;
+    if (level === "Multiple levels") return true;
+    return level === "Middle and high school" && (wanted === "Middle school" || wanted === "High school");
   }
 
   function matchingResults() {
@@ -229,6 +268,9 @@
     }
     if (activeVendor !== "All") {
       results = results.filter(function (d) { return d.vendor === activeVendor; });
+    }
+    if (activeLevel !== "All") {
+      results = results.filter(function (d) { return levelFits(d.level, activeLevel); });
     }
     if (activeSubject !== "All") {
       results = results.filter(function (d) { return d.subjects.indexOf(activeSubject) !== -1; });
@@ -259,7 +301,7 @@
     var total = allDatabases.length;
     var shown = results.length;
 
-    meta.innerHTML = (searchQuery || activeSubject !== "All" || activeVendor !== "All")
+    meta.innerHTML = (searchQuery || activeSubject !== "All" || activeVendor !== "All" || activeLevel !== "All")
       ? "Showing <strong>" + shown + "</strong> of " + total + " databases"
       : total + " databases in the collection";
 
@@ -366,7 +408,8 @@
               primary:  (row.Primary     || "").trim(),
               keywords: x.keywords || [],
               vendor:   x.vendor || "",
-              aliases:  x.aliases || []
+              aliases:  x.aliases || [],
+              level:    x.level || ""
             };
           }).filter(function (d) {
             if (!d.name || !d.url) return false;
@@ -377,6 +420,10 @@
           });
 
           allDatabases.sort(function (a, b) { return a.name.localeCompare(b.name); });
+
+          LEVELS = LEVEL_ORDER.filter(function (l) {
+            return allDatabases.some(function (d) { return d.level === l; });
+          });
 
           VENDORS = allDatabases.map(function (d) { return d.vendor; })
             .filter(function (v, i, a) { return v && a.indexOf(v) === i; })
