@@ -590,6 +590,15 @@ nav a:hover, nav a.active { color: var(--gold); border-bottom-color: var(--gold)
 
 .results-meta strong { color: var(--red-ink); font-weight: 600; }
 
+.results-widened {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  letter-spacing: normal;
+  text-transform: none;
+  font-style: italic;
+}
+
 
 
 .access-notice {

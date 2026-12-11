@@ -270,7 +270,10 @@
     }
 
     meta.innerHTML = "<strong>" + results.length + "</strong> result" +
-      (results.length === 1 ? "" : "s") + " for <strong>" + esc(searchQuery) + "</strong>";
+      (results.length === 1 ? "" : "s") + " for <strong>" + esc(searchQuery) + "</strong>" +
+      (matcher && matcher.expands(searchQuery)
+        ? '<span class="results-widened">I expanded your search to return potentially relevant materials.</span>'
+        : "");
 
     var html = "";
     TYPES.forEach(function (t) {

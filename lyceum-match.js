@@ -180,6 +180,13 @@
       search: search,
       matchesAny: matchesAny,
       canonQuery: function (q) { return query(q).text; },
+      expands: function (q) {
+        if (!qTable) return false;
+        qTable.re.lastIndex = 0;
+        var hit = qTable.re.test(fold(q));
+        qTable.re.lastIndex = 0;
+        return hit;
+      },
       canonText: function (t) { return canon(t, recTable); }
     };
   }
