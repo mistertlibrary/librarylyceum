@@ -3008,10 +3008,10 @@
     },
     {
       "type": "guide",
-      "title": "Babel: The Thompson Catalogue of Engines",
+      "title": "Babel: The Thompson Catalog of Engines",
       "url": "https://mistertlibrary.github.io/babel/",
       "external": true,
-      "text": "A comprehensive, annotated guide to search engines: conventional, indie web, and institutional repositories. A librarian's field guide.",
+      "text": "As AI eats search, consider this a garden of yesteryear's choice search specimens.",
       "subjects": [
         "Basic Information and General Reference"
       ],
@@ -3019,7 +3019,7 @@
       "course": "",
       "sections": [
         {
-          "title": "The Familiar Territories",
+          "title": "The Known World",
           "anchor": "#gallery-i-heading",
           "keywords": [
             "google",
@@ -3032,7 +3032,7 @@
           ]
         },
         {
-          "title": "The Unmapped Web",
+          "title": "Hyperboreans and Other Eccentrics",
           "anchor": "#gallery-ii-heading",
           "keywords": [
             "indie web",
@@ -3056,7 +3056,7 @@
           ]
         }
       ],
-      "sectionText": "search engines choosing a search engine searching the web beyond google The Familiar Territories google bing duckduckgo commercial search mainstream engines advertising what gets indexed The Unmapped Web indie web small web independent search open source engines alternative search non-commercial Archives & Institutional Repositories digital archives open access repositories primary sources library collections special collections"
+      "sectionText": "search engines choosing a search engine searching the web beyond google The Known World google bing duckduckgo commercial search mainstream engines advertising what gets indexed Hyperboreans and Other Eccentrics indie web small web independent search open source engines alternative search non-commercial Archives & Institutional Repositories digital archives open access repositories primary sources library collections special collections"
     },
     {
       "type": "guide",
